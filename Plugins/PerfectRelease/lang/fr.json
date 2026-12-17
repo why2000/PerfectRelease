@@ -1,0 +1,22 @@
+{
+    "card_release": "Relâchement automatique",
+    "card_release_help": "Relâche pour vous une compétence canalisée dès que sa fenêtre de Timing parfait s'ouvre. Le moment est lu dans le jeu lui-même : le gel, les ralentissements et les bonus de vitesse sont donc toujours pris en compte. Fonctionne avec toutes les compétences à Timing parfait (Snipe, Perfect Strike, Gathering Storm et les autres) à la souris et au clavier ; le mode manette n'est pas pris en charge.",
+    "settings_auto_release": "Relâchement automatique",
+    "settings_auto_release_tip": "Relâche la touche de la compétence quand la fenêtre de Timing parfait s'ouvre. Désactivé, le plugin ne touche pas à la touche.",
+    "settings_one_button": "Mode une touche",
+    "settings_one_button_tip": "Appuyez une fois au lieu de maintenir : le plugin continue de charger la compétence et la relâche pour vous. Appuyez de nouveau pour relâcher plus tôt.",
+    "settings_skill_key": "Touche de la compétence",
+    "settings_skill_key_tip": "La touche ou le bouton de souris de votre compétence à Timing parfait. Les autres compétences sur cette touche ne sont pas touchées.",
+    "settings_extra_delay": "Délai supplémentaire (ms)",
+    "settings_extra_delay_tip": "Attend ce temps après l'ouverture de la fenêtre avant de relâcher. 0 relâche au plus tôt. Augmentez un peu si certains relâchements ne sont pas parfaits.",
+    "last_release": "Dernier relâchement : {ms} ms après l'appui.",
+    "status_no_key": "Choisissez la touche de la compétence ci-dessous",
+    "status_no_hook": "Impossible de surveiller la touche",
+    "status_off": "Désactivé",
+    "status_no_access": "Impossible de lire le jeu",
+    "status_unsupported": "Cette version du jeu n'est pas encore prise en charge",
+    "status_unsupported_hint": "Le jeu a changé l'endroit où il garde l'état du Timing parfait. Le relâchement automatique reste désactivé jusqu'à la mise à jour du plugin.",
+    "status_waiting": "En attente du jeu",
+    "status_charging": "Charge",
+    "status_ready": "Prêt"
+}

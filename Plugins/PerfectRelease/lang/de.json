@@ -1,0 +1,22 @@
+{
+    "card_release": "Automatisch loslassen",
+    "card_release_help": "Lässt eine kanalisierte Fertigkeit für dich los, sobald ihr Fenster für Idealer Zeitpunkt öffnet. Der Moment wird direkt aus dem Spiel gelesen, daher werden Kälte, Verlangsamungen und Tempo-Buffs immer berücksichtigt. Funktioniert mit jeder Fertigkeit mit Idealer Zeitpunkt (Snipe, Perfect Strike, Gathering Storm und weitere) mit Maus und Tastatur; der Controller-Modus wird nicht unterstützt.",
+    "settings_auto_release": "Automatisch loslassen",
+    "settings_auto_release_tip": "Lässt die Fertigkeitstaste los, wenn das Fenster für Idealer Zeitpunkt öffnet. Ausgeschaltet lässt das Plugin die Taste in Ruhe.",
+    "settings_one_button": "Ein-Tasten-Modus",
+    "settings_one_button_tip": "Tippe die Taste an, statt sie zu halten: Das Plugin lädt die Fertigkeit weiter auf und lässt sie für dich los. Erneut tippen lässt früher los.",
+    "settings_skill_key": "Fertigkeitstaste",
+    "settings_skill_key_tip": "Die Taste oder Maustaste, auf der deine Fertigkeit mit Idealer Zeitpunkt liegt. Andere Fertigkeiten auf dieser Taste bleiben unberührt.",
+    "settings_extra_delay": "Zusätzliche Verzögerung (ms)",
+    "settings_extra_delay_tip": "Wartet nach dem Öffnen des Fensters so lange, bevor losgelassen wird. 0 lässt zum frühesten Moment los. Erhöhe den Wert etwas, wenn manche Auslösungen nicht perfekt sind.",
+    "last_release": "Letztes Loslassen: {ms} ms nach dem Drücken.",
+    "status_no_key": "Wähle unten die Fertigkeitstaste",
+    "status_no_hook": "Die Taste kann nicht überwacht werden",
+    "status_off": "Aus",
+    "status_no_access": "Das Spiel kann nicht gelesen werden",
+    "status_unsupported": "Diese Spielversion wird noch nicht unterstützt",
+    "status_unsupported_hint": "Das Spiel hat geändert, wo es den Zustand von Idealer Zeitpunkt speichert. Automatisches Loslassen bleibt aus, bis das Plugin aktualisiert ist.",
+    "status_waiting": "Warte auf das Spiel",
+    "status_charging": "Lädt auf",
+    "status_ready": "Bereit"
+}

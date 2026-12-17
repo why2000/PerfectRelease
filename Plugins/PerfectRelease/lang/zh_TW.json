@@ -1,0 +1,22 @@
+{
+    "card_release": "自動放開",
+    "card_release_help": "在完美時機的時間窗開啟的瞬間替你放開引導技能。時機直接從遊戲本身讀取，因此冰緩、緩速與速度增益都會被考慮。適用於所有具完美時機的技能（Snipe、Perfect Strike、Gathering Storm 等），支援滑鼠與鍵盤；不支援控制器模式。",
+    "settings_auto_release": "自動放開",
+    "settings_auto_release_tip": "完美時機的時間窗開啟時放開技能按鍵。關閉時，外掛不會碰這個按鍵。",
+    "settings_one_button": "單鍵模式",
+    "settings_one_button_tip": "點一下按鍵即可，不必按住：外掛會讓技能繼續蓄力並替你放開。再點一次可提早放開。",
+    "settings_skill_key": "技能按鍵",
+    "settings_skill_key_tip": "你的完美時機技能所在的按鍵或滑鼠按鍵。這個按鍵上的其他技能不受影響。",
+    "settings_extra_delay": "額外延遲（ms）",
+    "settings_extra_delay_tip": "時間窗開啟後等待這段時間再放開。0 表示在最早的時刻放開。若有些放開不完美，可稍微調高。",
+    "last_release": "上次放開：按下後 {ms} ms。",
+    "status_no_key": "請在下方選擇技能按鍵",
+    "status_no_hook": "無法監看按鍵",
+    "status_off": "關閉",
+    "status_no_access": "無法讀取遊戲",
+    "status_unsupported": "尚未支援此遊戲版本",
+    "status_unsupported_hint": "遊戲改變了保存完美時機狀態的位置。在外掛更新前，自動放開會保持關閉。",
+    "status_waiting": "等待遊戲",
+    "status_charging": "蓄力中",
+    "status_ready": "就緒"
+}
