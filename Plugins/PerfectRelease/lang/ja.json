@@ -9,6 +9,8 @@
     "settings_skill_key_tip": "完璧なタイミングのスキルを割り当てたキーまたはマウスボタンです。同じキーの他のスキルには影響しません。",
     "settings_extra_delay": "追加の遅延（ミリ秒）",
     "settings_extra_delay_tip": "ウィンドウが開いてから離すまでの待ち時間です。0にすると一番早いタイミングで離します。完璧にならないことがあれば少し上げてみてください。",
+    "settings_random_delay": "ランダムな追加遅延",
+    "settings_random_delay_tip": "追加の遅延に10〜50ミリ秒のランダムな時間を足します。毎回違う値になります。",
     "last_release": "前回は押してから{ms}ミリ秒後に離しました。",
     "status_no_key": "下でスキルキーを選んでください",
     "status_no_hook": "スキルキーを監視できません",

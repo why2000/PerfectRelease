@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <string>
 
 using namespace PluginSDK;
@@ -43,6 +44,7 @@ struct Settings {
     bool oneButton = false;
     int skillKey = 0;     // virtual key; 0 = none chosen yet
     int extraDelayMs = 0; // wait this long after the window opens
+    bool randomDelay = false; // and a random 10 to 50 ms more, new for every release
 
     void Save(const std::filesystem::path& dir) const {
         std::error_code ec;
@@ -52,7 +54,8 @@ struct Settings {
         f << "AutoRelease=" << (autoRelease ? 1 : 0) << "\n"
           << "OneButton=" << (oneButton ? 1 : 0) << "\n"
           << "SkillKey=" << skillKey << "\n"
-          << "OffsetMs=" << extraDelayMs << "\n";
+          << "OffsetMs=" << extraDelayMs << "\n"
+          << "RandomDelay=" << (randomDelay ? 1 : 0) << "\n";
     }
 
     void Load(const std::filesystem::path& dir) {
@@ -69,10 +72,12 @@ struct Settings {
             else if (k == "OneButton") oneButton = v == "1";
             else if (k == "SkillKey") skillKey = toInt(v, 0, 0xFE, 0);
             else if (k == "OffsetMs") extraDelayMs = toInt(v, 0, kMaxExtraDelayMs, 0);
+            else if (k == "RandomDelay") randomDelay = v == "1";
         }
     }
 
     static constexpr int kMaxExtraDelayMs = 200;
+    static constexpr int kRandomMinMs = 10, kRandomMaxMs = 50;
 };
 
 }  // namespace
@@ -131,6 +136,8 @@ public:
         }
         changed |= SliderIntRow(col, I18n::Tr("settings_extra_delay"), "##extraDelay", &m_settings.extraDelayMs, 0,
                                 Settings::kMaxExtraDelayMs, "%d", I18n::Tr("settings_extra_delay_tip"));
+        changed |= Check(I18n::Tr("settings_random_delay"), "randomDelay", &m_settings.randomDelay,
+                         I18n::Tr("settings_random_delay_tip"));
         if (m_lastReleaseMs > 0.0) {
             Hint(I18n::TrF("last_release", { { "ms", std::to_string(static_cast<int>(m_lastReleaseMs)) } }).c_str());
         }
@@ -210,8 +217,15 @@ private:
             return;
         }
         // State 1: the window opened. 2 follows about 65 ms later (the flash).
-        if (m_signalMs == 0.0 && mine && (s.state == 1 || s.state == 2)) m_signalMs = now;
-        if (m_signalMs != 0.0 && now - m_signalMs >= m_settings.extraDelayMs) {
+        if (m_signalMs == 0.0 && mine && (s.state == 1 || s.state == 2)) {
+            m_signalMs = now;
+            m_waitMs = m_settings.extraDelayMs;
+            if (m_settings.randomDelay) {
+                std::uniform_int_distribution<int> extra(Settings::kRandomMinMs, Settings::kRandomMaxMs);
+                m_waitMs += extra(m_rng);
+            }
+        }
+        if (m_signalMs != 0.0 && now - m_signalMs >= m_waitMs) {
             if (m_hook.Release()) m_lastReleaseMs = now - st.pressMs;
             m_done = true;
         }
@@ -252,6 +266,8 @@ private:
     bool m_done = false;          // this charge is settled (released or left to the player)
     uint64_t m_helper = 0;        // this use's Perfect Timing helper
     double m_signalMs = 0.0;      // when the window opened
+    int m_waitMs = 0;             // how long to wait after that, this charge
+    std::mt19937 m_rng{ std::random_device{}() };
     double m_goneSinceMs = 0.0;   // when the helper stopped being readable
     double m_lastReleaseMs = 0.0; // the last release, ms after the press
 };
@@ -262,6 +278,6 @@ extern "C" PLUGIN_API void DestroyPlugin(Plugin* p) { delete p; }
 POEFIXER_PLUGIN_INFO(
     "PerfectRelease",
     "Perfect Release",
-    "1.0.0",
+    "1.1.0",
     "why",
     "Releases channelled skills as soon as the Perfect Timing window opens. The timing is read from the game, so slows and speed buffs do not throw it off.")

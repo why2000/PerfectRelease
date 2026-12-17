@@ -9,6 +9,8 @@
     "settings_skill_key_tip": "La touche ou le bouton de souris où se trouve votre compétence à Timing parfait. Les autres compétences sur cette touche ne sont pas concernées.",
     "settings_extra_delay": "Délai supplémentaire (ms)",
     "settings_extra_delay_tip": "Temps d'attente entre l'ouverture de la fenêtre et le relâchement. À 0, la compétence est relâchée le plus tôt possible. Si ce n'est pas toujours parfait, augmentez un peu la valeur.",
+    "settings_random_delay": "Délai aléatoire",
+    "settings_random_delay_tip": "Ajoute entre 10 et 50 ms au hasard au délai supplémentaire, différent à chaque fois.",
     "last_release": "Dernier relâchement {ms} ms après l'appui.",
     "status_no_key": "Choisissez la touche de la compétence ci-dessous",
     "status_no_hook": "Impossible de surveiller la touche",

@@ -19,6 +19,8 @@ In **One-button mode** you tap the key once instead of holding it. The plugin ke
 
 **Extra delay** makes the plugin wait a little longer after the window opens. Leave it at 0 to release as early as possible.
 
+**Random extra delay** adds a random 10 to 50 ms on top of that, different for every release.
+
 The plugin leaves a press alone when the skill on the key has no Perfect Timing, when you don't have enough mana, or when the game releases or cancels the skill by itself. Only mouse and keyboard are supported, not controller mode.
 
 ## How it works
@@ -37,5 +39,7 @@ The plugin compiles against the POEFixer plugin SDK, which is not included here.
 2. Copy `PerfectRelease.sln` and `Plugins/PerfectRelease/` from this repository into that clone.
 3. Open `PerfectRelease.sln` and build **Release | x64**. The DLL is written to `x64\Release\Plugins\PerfectRelease\PerfectRelease.dll`.
 4. Copy the DLL and the `lang` folder to `Plugins\PerfectRelease\` next to the POEFixer executable.
+
+To build the release zip, run `python make_zip.py` (paths inside the zip use `/`, which the Plugin Manager requires).
 
 After editing `lang/en.json`, run `python tools/plugin_i18n/gen.py Plugins/PerfectRelease`. To check every language, run `python tools/plugin_i18n/gen.py --gate --check Plugins/PerfectRelease`.

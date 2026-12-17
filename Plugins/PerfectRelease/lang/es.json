@@ -9,6 +9,8 @@
     "settings_skill_key_tip": "La tecla o el botón del ratón donde tienes la habilidad con Momento perfecto. Las demás habilidades de esa tecla no se ven afectadas.",
     "settings_extra_delay": "Retraso extra (ms)",
     "settings_extra_delay_tip": "Cuánto esperar desde que se abre la ventana hasta soltar. Con 0 se suelta lo antes posible. Si a veces no sale perfecto, súbelo un poco.",
+    "settings_random_delay": "Retraso aleatorio",
+    "settings_random_delay_tip": "Añade entre 10 y 50 ms al azar al retraso extra, distinto cada vez.",
     "last_release": "La última vez se soltó {ms} ms después de pulsar.",
     "status_no_key": "Elige abajo la tecla de la habilidad",
     "status_no_hook": "No se puede vigilar la tecla de la habilidad",

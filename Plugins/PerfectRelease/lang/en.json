@@ -9,6 +9,8 @@
     "settings_skill_key_tip": "The key or mouse button your Perfect Timing skill is bound to. Other skills on the same key aren't affected.",
     "settings_extra_delay": "Extra delay (ms)",
     "settings_extra_delay_tip": "How long to wait after the window opens before releasing. At 0 the skill is released as early as possible. If some releases aren't Perfect, raise it a little.",
+    "settings_random_delay": "Random extra delay",
+    "settings_random_delay_tip": "Adds a random 10 to 50 ms on top of the extra delay, different every time.",
     "last_release": "Last release was {ms} ms after the press.",
     "status_no_key": "Pick a skill key below",
     "status_no_hook": "Can't watch the skill key",

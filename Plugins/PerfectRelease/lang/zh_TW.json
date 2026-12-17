@@ -9,6 +9,8 @@
     "settings_skill_key_tip": "完美時機技能所綁定的按鍵或滑鼠按鍵。同一個按鍵上的其他技能不受影響。",
     "settings_extra_delay": "額外延遲（毫秒）",
     "settings_extra_delay_tip": "時間窗開啟後要再等多久才放開。設為 0 會在最早的時機放開。如果偶爾沒有打出完美效果，可以稍微調高。",
+    "settings_random_delay": "隨機額外延遲",
+    "settings_random_delay_tip": "在額外延遲之外再隨機多等 10 到 50 毫秒，每次都不一樣。",
     "last_release": "上次在按下後 {ms} 毫秒放開。",
     "status_no_key": "請在下方選擇技能按鍵",
     "status_no_hook": "無法偵測技能按鍵",

@@ -9,6 +9,8 @@
     "settings_skill_key_tip": "Die Taste oder Maustaste, auf der deine Fertigkeit mit Idealem Zeitpunkt liegt. Andere Fertigkeiten auf derselben Taste sind nicht betroffen.",
     "settings_extra_delay": "Zusätzliche Verzögerung (ms)",
     "settings_extra_delay_tip": "So lange wird nach dem Öffnen des Zeitfensters gewartet, bevor losgelassen wird. Bei 0 wird so früh wie möglich losgelassen. Wenn es manchmal nicht klappt, erhöhe den Wert etwas.",
+    "settings_random_delay": "Zufällige Zusatzverzögerung",
+    "settings_random_delay_tip": "Wartet zusätzlich eine zufällige Zeit von 10 bis 50 ms, jedes Mal anders.",
     "last_release": "Zuletzt {ms} ms nach dem Drücken losgelassen.",
     "status_no_key": "Wähle unten eine Fertigkeitstaste",
     "status_no_hook": "Die Fertigkeitstaste kann nicht überwacht werden",
