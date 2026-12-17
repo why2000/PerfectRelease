@@ -192,6 +192,7 @@ private:
             m_lastPressSeq = st.pressSeq;
             m_done = false;
             m_helper = 0;
+            m_sawSkill = false;
             m_signalMs = 0.0;
             m_goneSinceMs = 0.0;
         }
@@ -210,7 +211,11 @@ private:
         // still ending.
         if (!m_helper && s.valid && s.state == 0) m_helper = s.helper;
         if (m_helper) m_hook.Confirm(m_lastPressSeq);   // one-button mode may keep this press down
-        if (st.state == HookState::Pending && !m_helper && elapsed > kConfirmMs) {
+        // A Perfect Timing state seen since the press, also the previous use's:
+        // the new use may be queued behind the previous one's end animation,
+        // so wait the full kNoSkillMs for it instead of the short confirm wait.
+        if (s.valid) m_sawSkill = true;
+        if (st.state == HookState::Pending && !m_helper && !m_sawSkill && elapsed > kConfirmMs) {
             m_hook.Abort();   // not a Perfect Timing skill: the held key-up goes out now
             m_done = true;
             return;
@@ -277,6 +282,7 @@ private:
     uint64_t m_lastPressSeq = 0;
     bool m_done = false;          // this charge is settled (released or left to the player)
     uint64_t m_helper = 0;        // this use's Perfect Timing helper
+    bool m_sawSkill = false;      // any Perfect Timing state seen since the press
     double m_signalMs = 0.0;      // when the window opened
     int m_waitMs = 0;             // how long to wait after that, this charge
     std::mt19937 m_rng{ std::random_device{}() };
@@ -290,6 +296,6 @@ extern "C" PLUGIN_API void DestroyPlugin(Plugin* p) { delete p; }
 POEFIXER_PLUGIN_INFO(
     "PerfectRelease",
     "Perfect Release",
-    "1.1.1",
+    "1.1.2",
     "why",
     "Releases channelled skills as soon as the Perfect Timing window opens. The timing is read from the game, so slows and speed buffs do not throw it off.")
