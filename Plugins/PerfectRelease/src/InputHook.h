@@ -33,6 +33,11 @@
 #include <cstdint>
 #include <mutex>
 #include <thread>
+#ifdef PR_DEBUG_LOG
+#include <string>
+#include <utility>
+#include <vector>
+#endif
 
 namespace PerfectRelease {
 
@@ -128,6 +133,16 @@ public:
         else if (m_state == HookState::Latched || m_state == HookState::Pending) { InjectUpLocked(); m_state = HookState::Idle; }
     }
 
+#ifdef PR_DEBUG_LOG
+    // Debug build only: what the hook did since the last call.
+    std::vector<std::pair<double, std::string>> DrainEvents() {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        std::vector<std::pair<double, std::string>> out;
+        out.swap(m_events);
+        return out;
+    }
+#endif
+
     // The plugin saw this press start a Perfect Timing skill: one-button mode
     // may now keep the key down for it.
     void Confirm(uint64_t pressSeq) {
@@ -141,6 +156,19 @@ private:
     // Returns true to swallow the event.
     bool OnKey(bool down) {
         std::lock_guard<std::mutex> lock(m_mutex);
+        const HookState before = m_state;
+        const bool swallow = OnKeyLocked(down);
+#ifdef PR_DEBUG_LOG
+        static const char* names[] = { "Idle", "Observing", "Held", "Latched", "Released", "Passive", "Pending" };
+        m_events.push_back({ NowMs(), std::string(down ? "phys down " : "phys up ") + names[static_cast<int>(before)] +
+                                          " -> " + names[static_cast<int>(m_state)] + (swallow ? " (swallowed)" : " (passed)") });
+#else
+        (void)before;
+#endif
+        return swallow;
+    }
+
+    bool OnKeyLocked(bool down) {
         const HWND game = gameWindow.load();
         // The game, or a POEFixer window (this process: the overlay or the menu).
         // Right after changing a setting the menu still has the focus, and the
@@ -222,6 +250,9 @@ private:
             in.ki.dwExtraInfo = kMagic;
         }
         if (SendInput(1, &in, sizeof(in)) != 1) ++m_injectFailures;
+#ifdef PR_DEBUG_LOG
+        m_events.push_back({ NowMs(), up ? "inject up" : "inject down" });
+#endif
     }
 
     static bool IsExtendedVk(int vk) {
@@ -309,6 +340,9 @@ private:
     uint64_t m_confirmedSeq = 0;   // the last press confirmed as a Perfect Timing skill
     double m_pressMs = 0.0;
     uint64_t m_injectFailures = 0;
+#ifdef PR_DEBUG_LOG
+    std::vector<std::pair<double, std::string>> m_events;
+#endif
 };
 
 }  // namespace PerfectRelease

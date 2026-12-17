@@ -4,7 +4,7 @@
     "settings_auto_release": "Relâchement automatique",
     "settings_auto_release_tip": "Relâche la touche de la compétence quand la fenêtre s'ouvre. Désactivé, la touche fonctionne normalement.",
     "settings_one_button": "Mode une touche",
-    "settings_one_button_tip": "Appuyez une fois au lieu de maintenir la touche. Le plugin continue de charger la compétence et la relâche au bon moment. Appuyez à nouveau pour la relâcher plus tôt. Les autres clics sur cette touche, par exemple pour utiliser un objet monétaire, sont retardés de 0,1 seconde au plus.",
+    "settings_one_button_tip": "Appuyez une fois au lieu de maintenir la touche. Le plugin continue de charger la compétence et la relâche au bon moment. Appuyez à nouveau pour la relâcher plus tôt. Les clics sur les panneaux ouverts comme l'inventaire, le coffre, la liste d'amis, les compétences ou un marchand, et sur le chat pendant que vous écrivez, ne sont pas retardés. Les autres clics sur cette touche qui n'utilisent pas la compétence peuvent attendre jusqu'à 0,4 seconde.",
     "settings_skill_key": "Touche de la compétence",
     "settings_skill_key_tip": "La touche ou le bouton de souris où se trouve votre compétence à Timing parfait. Les autres compétences sur cette touche ne sont pas concernées.",
     "settings_extra_delay": "Délai supplémentaire (ms)",

@@ -15,7 +15,7 @@ Download `PerfectRelease.zip` from the Releases page and extract it into the POE
 1. Open the plugin's settings and pick the **Skill key**, the key or mouse button your Perfect Timing skill is bound to.
 2. Hold the key as usual. The plugin lets go of it when the window opens.
 
-In **One-button mode** you tap the key once instead of holding it. The plugin keeps charging the skill and releases it at the right time. Tapping again releases early.
+In **One-button mode** you tap the key once instead of holding it. The plugin keeps charging the skill and releases it at the right time. Tapping again releases early. One-button mode only holds a press that starts a Perfect Timing skill. Clicks on open panels (inventory, stash, friends list, skills, vendors, the passive tree, the world map) and on the chat while you type pass straight through.
 
 **Extra delay** makes the plugin wait a little longer after the window opens. Leave it at 0 to release as early as possible.
 

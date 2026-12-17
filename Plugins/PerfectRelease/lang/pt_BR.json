@@ -4,7 +4,7 @@
     "settings_auto_release": "Soltar automaticamente",
     "settings_auto_release_tip": "Solta a tecla da habilidade quando a janela abre. Desligado, a tecla funciona normalmente.",
     "settings_one_button": "Modo de um toque",
-    "settings_one_button_tip": "Aperte a tecla uma vez em vez de segurar. O plugin continua carregando a habilidade e solta na hora certa. Aperte de novo se quiser soltar antes. Outros cliques na mesma tecla, como usar um item de moeda, atrasam no máximo 0,1 segundo.",
+    "settings_one_button_tip": "Aperte a tecla uma vez em vez de segurar. O plugin continua carregando a habilidade e solta na hora certa. Aperte de novo se quiser soltar antes. Cliques em painéis abertos como o inventário, o baú, a lista de amigos, as habilidades ou um vendedor, e no chat enquanto você digita, não atrasam. Outros cliques nessa tecla que não usam a habilidade podem esperar até 0,4 segundo.",
     "settings_skill_key": "Tecla da habilidade",
     "settings_skill_key_tip": "A tecla ou botão do mouse onde está sua habilidade de Momento Certo. Outras habilidades na mesma tecla não são afetadas.",
     "settings_extra_delay": "Atraso extra (ms)",

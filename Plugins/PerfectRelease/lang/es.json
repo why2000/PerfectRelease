@@ -4,7 +4,7 @@
     "settings_auto_release": "Soltar automáticamente",
     "settings_auto_release_tip": "Suelta la tecla de la habilidad cuando se abre la ventana. Si lo desactivas, la tecla funciona con normalidad.",
     "settings_one_button": "Modo de una pulsación",
-    "settings_one_button_tip": "Pulsa la tecla una vez en vez de mantenerla. El plugin sigue cargando la habilidad y la suelta en el momento justo. Vuelve a pulsar si quieres soltarla antes. Los demás clics en esa tecla, como usar un objeto monetario, se retrasan como mucho 0,1 segundos.",
+    "settings_one_button_tip": "Pulsa la tecla una vez en vez de mantenerla. El plugin sigue cargando la habilidad y la suelta en el momento justo. Vuelve a pulsar si quieres soltarla antes. Los clics en paneles abiertos como el inventario, el alijo, la lista de amigos, las habilidades o un comerciante, y en el chat mientras escribes, no se retrasan. Otros clics en esta tecla que no usan la habilidad pueden esperar hasta 0,4 segundos.",
     "settings_skill_key": "Tecla de la habilidad",
     "settings_skill_key_tip": "La tecla o el botón del ratón donde tienes la habilidad con Momento perfecto. Las demás habilidades de esa tecla no se ven afectadas.",
     "settings_extra_delay": "Retraso extra (ms)",
