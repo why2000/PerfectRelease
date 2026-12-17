@@ -1,44 +1,41 @@
 # Perfect Release
 
-A POE2Fixer plugin that lets go of a channelled skill the moment its Perfect Timing window opens.
+A POEFixer plugin that releases a channelled skill as soon as its Perfect Timing window opens.
 
-It reads the moment from the game itself (the Perfect Timing state the game keeps for the skill in use), so chill, slows, speed buffs and supports that change the window are always taken into account. No per-skill setup: it works with every Perfect Timing skill (Snipe, Perfect Strike, Gathering Storm, Perfect Draw, Stormhunt, Windcaller, ...).
+The timing is read straight from the game, so slows, speed buffs and supports that change the window don't throw it off. There is nothing to set up per skill. It works with every skill that has Perfect Timing, such as Snipe, Perfect Strike, Gathering Storm, Perfect Draw, Stormhunt and Windcaller.
 
-> **Disclaimer.** This plugin is provided for testing the POEFixer framework only. It is a plugin for POEFixer and is meant to run only under it; it is not part of the framework itself. Using it with your own game account is entirely at your own risk. It is provided "as is", without warranty of any kind, and the author accepts no responsibility for any consequence of its use, including action taken against your account.
-
-## Use
-
-1. Enable the plugin in POE2Fixer → Plugins.
-2. In its settings, pick the **Skill key**: the key or mouse button your Perfect Timing skill is on.
-3. Hold the key as usual; the plugin releases it for you when the window opens.
-
-Options:
-
-- **One-button mode**: tap the key instead of holding it. The plugin keeps the skill charging and releases it at the right moment; tap again to release early.
-- **Extra delay (ms)**: wait a little after the window opens. 0 releases at the earliest moment.
-
-Presses of other skills on the same key, presses without enough mana, and skills that the game releases or cancels by itself are left alone.
-
-Mouse and keyboard only; controller mode is not supported.
-
-## How it works
-
-- `src/InputHook.h`: low-level keyboard/mouse hook on the chosen key; sends the key-up (marked as its own) at the release moment.
-- `src/TimingWatch.h`: finds the game's Perfect Timing helper object (located through the game's code, so it survives patches that only move things), then follows the player's current action to it. It opens the game process read-only and never writes to it.
-
-See [MAINTENANCE.md](MAINTENANCE.md) for what may need updating after a game patch.
+> **Disclaimer.** This plugin is provided for testing the POEFixer framework only. It is a plugin for POEFixer and is meant to run only under it. It is not part of the framework itself. Using it with your own game account is entirely at your own risk. It is provided "as is", without warranty of any kind, and the author accepts no responsibility for any consequence of its use, including action taken against your account.
 
 ## Install
 
-Download `PerfectRelease.zip` from the Releases page and extract it into the POE2Fixer folder (it creates `Plugins\PerfectRelease\`). Then enable the plugin in the Plugins tab.
+Download `PerfectRelease.zip` from the Releases page and extract it into the POEFixer folder. It creates `Plugins\PerfectRelease\`. Then enable the plugin in the Plugins tab.
+
+## Use
+
+1. Open the plugin's settings and pick the **Skill key**, the key or mouse button your Perfect Timing skill is bound to.
+2. Hold the key as usual. The plugin lets go of it when the window opens.
+
+In **One-button mode** you tap the key once instead of holding it. The plugin keeps charging the skill and releases it at the right time. Tapping again releases early.
+
+**Extra delay** makes the plugin wait a little longer after the window opens. Leave it at 0 to release as early as possible.
+
+The plugin leaves a press alone when the skill on the key has no Perfect Timing, when you don't have enough mana, or when the game releases or cancels the skill by itself. Only mouse and keyboard are supported, not controller mode.
+
+## How it works
+
+`src/InputHook.h` watches the chosen key with a low-level keyboard and mouse hook and sends the key-up at the release moment.
+
+`src/TimingWatch.h` finds the Perfect Timing helper object the game creates for each use of the skill and reads its state. The helper is located through the game's code, so patches that only move things around don't break it. The game process is opened read-only and is never written to.
+
+[MAINTENANCE.md](MAINTENANCE.md) lists what may need updating after a game patch.
 
 ## Build
 
-The plugin compiles against the POE2Fixer plugin SDK, which is not part of this repository:
+The plugin compiles against the POEFixer plugin SDK, which is not included here.
 
-1. Clone [POEFixer/ExamplePlugin](https://github.com/POEFixer/ExamplePlugin) (it has the `POEFixer/` SDK folder, `tools/` and `Directory.Build.*`).
-2. Copy this repository's `PerfectRelease.sln` and `Plugins/PerfectRelease/` into that clone.
-3. Open `PerfectRelease.sln`, build **Release | x64**. The DLL is written to `x64\Release\Plugins\PerfectRelease\PerfectRelease.dll`.
-4. Copy the DLL and `Plugins/PerfectRelease/lang/` to `Plugins\PerfectRelease\` next to the POE2Fixer executable.
+1. Clone [POEFixer/ExamplePlugin](https://github.com/POEFixer/ExamplePlugin). It has the `POEFixer/` SDK folder, `tools/` and the `Directory.Build.*` files.
+2. Copy `PerfectRelease.sln` and `Plugins/PerfectRelease/` from this repository into that clone.
+3. Open `PerfectRelease.sln` and build **Release | x64**. The DLL is written to `x64\Release\Plugins\PerfectRelease\PerfectRelease.dll`.
+4. Copy the DLL and the `lang` folder to `Plugins\PerfectRelease\` next to the POEFixer executable.
 
-After editing `lang/en.json`, run `python tools/plugin_i18n/gen.py Plugins/PerfectRelease` and check every language with `python tools/plugin_i18n/gen.py --gate --check Plugins/PerfectRelease`.
+After editing `lang/en.json`, run `python tools/plugin_i18n/gen.py Plugins/PerfectRelease`. To check every language, run `python tools/plugin_i18n/gen.py --gate --check Plugins/PerfectRelease`.

@@ -264,4 +264,4 @@ POEFIXER_PLUGIN_INFO(
     "Perfect Release",
     "1.0.0",
     "why",
-    "Releases channelled skills at the Perfect Timing moment, read from the game itself, so slows and speed buffs no longer throw you off.")
+    "Releases channelled skills as soon as the Perfect Timing window opens. The timing is read from the game, so slows and speed buffs do not throw it off.")
