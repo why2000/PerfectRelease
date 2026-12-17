@@ -193,46 +193,7 @@ private:
         m_hook.armed = m_settings.autoRelease && inGame && !blocked && m_timing.GetStatus() >= TimingWatch::Status::Ready;
 
         const auto st = m_hook.Status();
-#ifdef PR_DEBUG_LOG
-        for (const auto& [at, what] : m_hook.DrainEvents()) Dbg(at, st.pressMs, what);
-#endif
         if (st.pressSeq != m_lastPressSeq) {
-#ifdef PR_DEBUG_LOG
-            Dbg(now, st.pressMs, "---- press " + std::to_string(st.pressSeq) + (m_settings.oneButton ? " (one-button)" : ""));
-            {
-                POINT pt{};
-                GetCursorPos(&pt);
-                const HWND gw = ctx()->Game.GetGameWindow();
-                POINT cp = pt;
-                if (gw) ScreenToClient(gw, &cp);
-                RECT cr{};
-                if (gw) GetClientRect(gw, &cr);
-                char line[200];
-                std::snprintf(line, sizeof(line), "cursor screen=%ld,%ld client=%ld,%ld client size=%ldx%ld", pt.x, pt.y, cp.x,
-                              cp.y, cr.right, cr.bottom);
-                Dbg(now, st.pressMs, line);
-                {
-                    const auto gs = ctx()->Game.GetSnapshot(EntityType::Player);
-                    std::snprintf(line, sizeof(line), "skill tree visible=%d paused=%d", gs.IsSkillTreeVisible ? 1 : 0,
-                                  gs.IsPaused ? 1 : 0);
-                    Dbg(now, st.pressMs, line);
-                }
-                DumpUiUnderCursor(now, st.pressMs, cp);
-                DumpAllVisible(now, st.pressMs, cp);
-                m_probePress = st.pressSeq;
-                m_probeTaken = false;
-                for (const auto& inv : ctx()->Inventory.GetAll()) {
-                    if (!inv.Grid.Valid) continue;
-                    const float w = inv.TotalBoxesX * inv.Grid.CellSize, h = inv.TotalBoxesY * inv.Grid.CellSize;
-                    const bool in = cp.x >= inv.Grid.GridScreenX && cp.x < inv.Grid.GridScreenX + w &&
-                                    cp.y >= inv.Grid.GridScreenY && cp.y < inv.Grid.GridScreenY + h;
-                    std::snprintf(line, sizeof(line), "  inventory %d grid valid %dx%d at %.0f,%.0f cell %.1f -> %.0fx%.0f%s",
-                                  inv.InventoryId, inv.TotalBoxesX, inv.TotalBoxesY, inv.Grid.GridScreenX,
-                                  inv.Grid.GridScreenY, inv.Grid.CellSize, w, h, in ? "  CURSOR INSIDE" : "");
-                    Dbg(now, st.pressMs, line);
-                }
-            }
-#endif
             m_lastPressSeq = st.pressSeq;
             m_done = false;
             m_helper = 0;
@@ -244,25 +205,11 @@ private:
                 bool side = false, chat = false;
                 m_pressUi = UiUnderCursor(&side, &chat);   // also without one-button mode, to learn the open ground
                 m_onGrid = m_settings.oneButton && (side || chat || CursorOnItemGrid() || OnPanel(m_pressUi));
-#ifdef PR_DEBUG_LOG
-                if (chat) Dbg(now, st.pressMs, "cursor on the chat window with the typing box open");
-#endif
                 // A press left alone only because of an unknown full-screen
                 // element: if it still starts the skill, that element is open
                 // ground (learned below, so the next press there works).
                 m_learnFromPress = m_onGrid && !side && !chat && !m_pressUi.empty();
-#ifdef PR_DEBUG_LOG
-                if (side) Dbg(now, st.pressMs, "cursor on a side panel");
-#endif
             }
-#ifdef PR_DEBUG_LOG
-            if (m_onGrid) Dbg(now, st.pressMs, "cursor on a panel or item grid: leave this press alone");
-            {
-                std::string u;
-                for (const auto& e : m_pressUi) u += e + (m_openGround.count(e) ? " " : "* ");
-                Dbg(now, st.pressMs, "under cursor (* = not open ground): " + u + "| open ground known: " + std::to_string(m_openGround.size()));
-            }
-#endif
         }
         const bool charging =
             st.state == HookState::Held || st.state == HookState::Latched || st.state == HookState::Pending;
@@ -270,9 +217,6 @@ private:
         if (charging && inGame) snap = ctx()->Game.GetSnapshot(EntityType::Player);
         const uint64_t actor = snap.Player.Components.Actor, entity = snap.Player.Address;
         m_timing.SetCharge(charging && inGame, actor, entity);
-#ifdef PR_DEBUG_LOG
-        if (m_probePress == st.pressSeq && inGame) ProbeEarly(now, st.pressMs, actor, entity, snap.Player.Components.Actor ? snap : ctx()->Game.GetSnapshot(EntityType::Player));
-#endif
         if (m_learnFromPress) {
             if (now - st.pressMs > kNoSkillMs || !inGame) {
                 m_learnFromPress = false;
@@ -282,9 +226,6 @@ private:
                 if (r.valid && r.state == 0) {
                     m_openGround.insert(m_pressUi.begin(), m_pressUi.end());
                     m_learnFromPress = false;
-#ifdef PR_DEBUG_LOG
-                    Dbg(now, st.pressMs, "a press left alone started the skill: learned its spot as open ground");
-#endif
                 }
             }
         }
@@ -307,21 +248,6 @@ private:
             m_openGround.insert(m_pressUi.begin(), m_pressUi.end());
         }
         if (m_helper) m_hook.Confirm(m_lastPressSeq);   // one-button mode may keep this press down
-#ifdef PR_DEBUG_LOG
-        {
-            static const char* names[] = { "Idle", "Observing", "Held", "Latched", "Released", "Passive", "Pending" };
-            const auto act = actor ? ctx()->Components.ReadActorAction(actor) : ActorAction{};
-            const auto anim = actor ? ctx()->Components.ReadActor(actor) : Actor{};
-            char line[320];
-            std::snprintf(line, sizeof(line),
-                          "frame hook=%s read=%s state=%d helper=%llX mine=%llX learned=%d action=0x%X anim=%s(%d)",
-                          names[static_cast<int>(st.state)], s.valid ? "ok" : "none", s.state,
-                          static_cast<unsigned long long>(s.helper), static_cast<unsigned long long>(m_helper),
-                          m_timing.Learned() ? 1 : 0, act.Flags, anim.AnimationName.c_str(),
-                          anim.AnimationId);
-            if (line != m_dbgLast) { Dbg(now, st.pressMs, line); m_dbgLast = line; }
-        }
-#endif
         const bool mine = m_helper && s.valid && s.helper == m_helper;
         if (m_helper && !mine) {
             if (m_goneSinceMs == 0.0) m_goneSinceMs = now;
@@ -331,11 +257,6 @@ private:
         const bool noSkill = !m_helper && elapsed > kNoSkillMs;
         const bool gone = m_goneSinceMs != 0.0 && now - m_goneSinceMs > kGoneMs;
         if (!gameInFront || blocked || !inGame || noSkill || gone || elapsed > kMaxChargeMs) {
-#ifdef PR_DEBUG_LOG
-            Dbg(now, st.pressMs, std::string("ABORT:") + (!gameInFront ? " not-in-front" : "") + (blocked ? " blocked" : "") +
-                                     (!inGame ? " not-in-game" : "") + (noSkill ? " no-skill" : "") + (gone ? " gone" : "") +
-                                     (elapsed > kMaxChargeMs ? " max-time" : ""));
-#endif
             m_hook.Abort();   // a latched key is let go, a held one is left to the player
             m_done = true;
             return;
@@ -351,9 +272,6 @@ private:
         }
         if (m_signalMs != 0.0 && now - m_signalMs >= m_waitMs) {
             if (m_hook.Release()) m_lastReleaseMs = now - st.pressMs;
-#ifdef PR_DEBUG_LOG
-            Dbg(now, st.pressMs, "RELEASE (window state " + std::to_string(s.state) + ")");
-#endif
             m_done = true;
         }
     }
@@ -479,157 +397,6 @@ private:
         }
     }
 
-#ifdef PR_DEBUG_LOG
-    void Dbg(double at, double pressMs, const std::string& what) {
-        if (!m_dbg.is_open()) {
-            m_dbg.open(DirectoryPath() / "onebutton_debug.txt", std::ios::app);
-            m_dbg << "==== session\n";
-        }
-        char t[32];
-        std::snprintf(t, sizeof(t), "%8.1f ", at - pressMs);
-        m_dbg << t << what << "\n";
-        m_dbg.flush();
-    }
-    // Visible UI elements whose screen rect holds the cursor, depth-first from
-    // the game UI root (depth 6, at most 400 lines).
-    void DumpUiUnderCursor(double now, double pressMs, POINT cp) {
-        const uintptr_t root = ctx()->Ui.GetGameUiRoot();
-        if (!root) { Dbg(now, pressMs, "ui: no game ui root"); return; }
-        int lines = 0;
-        std::vector<int> path;
-        std::function<void(uintptr_t, int)> walk = [&](uintptr_t e, int depth) {
-            if (lines >= 400 || depth > 6) return;
-            const auto kids = ctx()->Ui.GetChildren(e);
-            for (int i = 0; i < static_cast<int>(kids.size()) && i < 200; ++i) {
-                const uintptr_t c = kids[i];
-                if (!ctx()->Ui.IsVisible(c)) continue;
-                float x, y, w, h;
-                if (!ctx()->Ui.ComputeScreenRect(c, x, y, w, h)) continue;
-                const bool in = cp.x >= x && cp.x < x + w && cp.y >= y && cp.y < y + h;
-                path.push_back(i);
-                if (in) {
-                    std::string p;
-                    for (int k : path) p += std::to_string(k) + ".";
-                    const auto el = ctx()->Ui.Read(c);
-                    char line[300];
-                    std::snprintf(line, sizeof(line), "  ui %-24s depth %d rect %.0f,%.0f %.0fx%.0f kids %d id=%s", p.c_str(),
-                                  depth, x, y, w, h, el.ChildCount, ctx()->Ui.GetStringId(c).c_str());
-                    Dbg(now, pressMs, line);
-                    ++lines;
-                    walk(c, depth + 1);
-                }
-                path.pop_back();
-            }
-        };
-        walk(root, 1);
-        Dbg(now, pressMs, "  ui: " + std::to_string(lines) + " visible elements under the cursor");
-    }
-    // Early-sign search: the player's entity, its Actor component and the
-    // objects they point to, snapshotted at the press; every qword that
-    // changes in the first 150 ms is logged (offsets relative to its block).
-    struct ProbeBlock { std::string name; uint64_t addr; std::vector<uint64_t> words; };
-    std::vector<ProbeBlock> m_probe;
-    uint64_t m_probePress = 0;
-    bool m_probeTaken = false;
-    void ProbeEarly(double now, double pressMs, uint64_t actor, uint64_t entity, const Snapshot& snap) {
-        const double t = now - pressMs;
-        auto readBlock = [&](uint64_t addr, size_t bytes, std::vector<uint64_t>& out) {
-            out.assign(bytes / 8, 0);
-            return ctx()->Memory.Read(addr, out.data(), bytes);
-        };
-        auto plausible = [](uint64_t p) { return p >= 0x10000 && p < 0x7FFFFFFF0000ull && (p & 7) == 0; };
-        if (!m_probeTaken) {
-            m_probeTaken = true;
-            m_probe.clear();
-            std::vector<std::pair<std::string, uint64_t>> roots;
-            if (entity) roots.push_back({ "entity", entity });
-            if (actor) roots.push_back({ "actor", actor });
-            const auto& c = snap.Player.Components;
-            if (c.Buffs) roots.push_back({ "buffs", c.Buffs });
-            if (c.Stats) roots.push_back({ "stats", c.Stats });
-            if (actor) {
-                for (const auto& sk : ctx()->Components.EnumerateActiveSkills(actor)) {
-                    if (!sk.IsOnSkillBar || !sk.SkillDetailsAddr) continue;
-                    roots.push_back({ "slot" + std::to_string(sk.SkillSlotIndex + 1) + ":" + sk.Name, sk.SkillDetailsAddr });
-                }
-            }
-            for (const auto& [name, addr] : roots) {
-                ProbeBlock b{ name, addr, {} };
-                if (!readBlock(addr, 0x1000, b.words)) continue;
-                const auto words = b.words;
-                m_probe.push_back(std::move(b));
-                if (name != "actor" && name != "entity" && name.rfind("slot", 0) != 0) continue;
-                int n = 0;
-                for (size_t i = 0; i < words.size() && n < 160; ++i) {
-                    if (!plausible(words[i]) || words[i] == addr) continue;
-                    ProbeBlock k{ name + "+" + std::to_string(i * 8) + "->", words[i], {} };
-                    if (readBlock(words[i], 0x300, k.words)) { m_probe.push_back(std::move(k)); ++n; }
-                }
-            }
-            Dbg(now, pressMs, "probe: " + std::to_string(m_probe.size()) + " blocks snapshotted");
-            return;
-        }
-        if (t > 150.0) { m_probePress = 0; return; }
-        if (actor) {
-            std::string stages;
-            for (const auto& sk : ctx()->Components.EnumerateActiveSkills(actor)) {
-                if (!sk.IsOnSkillBar) continue;
-                stages += " slot" + std::to_string(sk.SkillSlotIndex + 1) + "=" + std::to_string(sk.UseStage) + "/uses" +
-                          std::to_string(sk.TotalUses) + (sk.CanBeUsed ? "" : "/cannot");
-            }
-            if (stages != m_dbgStages) { Dbg(now, pressMs, "  skill bar:" + stages); m_dbgStages = stages; }
-        }
-        for (auto& b : m_probe) {
-            std::vector<uint64_t> cur;
-            if (!readBlock(b.addr, b.words.size() * 8, cur)) continue;
-            for (size_t i = 0; i < cur.size(); ++i) {
-                if (cur[i] == b.words[i]) continue;
-                char line[200];
-                std::snprintf(line, sizeof(line), "  chg %s0x%zX: %llX -> %llX", b.name.c_str(), i * 8,
-                              static_cast<unsigned long long>(b.words[i]), static_cast<unsigned long long>(cur[i]));
-                Dbg(now, pressMs, line);
-                b.words[i] = cur[i];
-            }
-        }
-    }
-    // Every visible UI element down to depth 4 (to find what appears only while
-    // the chat typing box is open).
-    void DumpAllVisible(double now, double pressMs, POINT cp) {
-        const uintptr_t root = ctx()->Ui.GetGameUiRoot();
-        if (!root) return;
-        int lines = 0;
-        std::vector<int> path;
-        std::function<void(uintptr_t, int)> walk = [&](uintptr_t e, int depth) {
-            if (lines >= 1500 || depth > 4) return;
-            const auto kids = ctx()->Ui.GetChildren(e);
-            for (int i = 0; i < static_cast<int>(kids.size()) && i < 300; ++i) {
-                const uintptr_t c = kids[i];
-                if (!ctx()->Ui.IsVisible(c)) continue;
-                float x = 0, y = 0, w = 0, h = 0;
-                ctx()->Ui.ComputeScreenRect(c, x, y, w, h);
-                path.push_back(i);
-                std::string p;
-                for (int k : path) p += std::to_string(k) + ".";
-                const auto el = ctx()->Ui.Read(c);
-                std::string text = depth >= 2 ? ctx()->Ui.GetText(c) : std::string();
-                if (text.size() > 40) text = text.substr(0, 40);
-                for (auto& ch : text) if (ch == 10 || ch == 13) ch = 32;
-                const bool in = cp.x >= x && cp.x < x + w && cp.y >= y && cp.y < y + h;
-                char line[400];
-                std::snprintf(line, sizeof(line), "  vis %-18s d%d rect %.0f,%.0f %.0fx%.0f type %u flags %08X kids %d%s text=%s",
-                              p.c_str(), depth, x, y, w, h, static_cast<unsigned>(el.ElementType), el.Flags, el.ChildCount,
-                              in ? " CURSOR" : "", text.c_str());
-                Dbg(now, pressMs, line);
-                ++lines;
-                walk(c, depth + 1);
-                path.pop_back();
-            }
-        };
-        walk(root, 1);
-    }
-    std::ofstream m_dbg;
-    std::string m_dbgLast, m_dbgStages;
-#endif
 
     Settings m_settings;
     PerfectRelease::InputHook m_hook;
