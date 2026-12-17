@@ -24,6 +24,8 @@ Mouse and keyboard only; controller mode is not supported.
 - `src/InputHook.h`: low-level keyboard/mouse hook on the chosen key; sends the key-up (marked as its own) at the release moment.
 - `src/TimingWatch.h`: finds the game's Perfect Timing helper object (located through the game's code, so it survives patches that only move things), then follows the player's current action to it. It opens the game process read-only and never writes to it.
 
+See [MAINTENANCE.md](MAINTENANCE.md) for what may need updating after a game patch.
+
 ## Install
 
 Download `PerfectRelease.zip` from the Releases page and extract it into the POE2Fixer folder (it creates `Plugins\PerfectRelease\`). Then enable the plugin in the Plugins tab.
