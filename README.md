@@ -4,6 +4,8 @@ A POE2Fixer plugin that lets go of a channelled skill the moment its Perfect Tim
 
 It reads the moment from the game itself (the Perfect Timing state the game keeps for the skill in use), so chill, slows, speed buffs and supports that change the window are always taken into account. No per-skill setup: it works with every Perfect Timing skill (Snipe, Perfect Strike, Gathering Storm, Perfect Draw, Stormhunt, Windcaller, ...).
 
+> **Disclaimer.** This plugin is provided for testing the POEFixer framework only. It is a plugin for POEFixer and is meant to run only under it; it is not part of the framework itself. Using it with your own game account is entirely at your own risk. It is provided "as is", without warranty of any kind, and the author accepts no responsibility for any consequence of its use, including action taken against your account.
+
 ## Use
 
 1. Enable the plugin in POE2Fixer → Plugins.
