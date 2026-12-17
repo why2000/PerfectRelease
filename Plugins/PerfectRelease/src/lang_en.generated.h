@@ -15,7 +15,7 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "settings_extra_delay", "Extra delay (ms)" },
     { "settings_extra_delay_tip", "How long to wait after the window opens before releasing. At 0 the skill is released as early as possible. If some releases aren't Perfect, raise it a little." },
     { "settings_one_button", "One-button mode" },
-    { "settings_one_button_tip", "Tap the key once instead of holding it. The plugin keeps charging the skill and lets go at the right time. Tap again if you want to release early." },
+    { "settings_one_button_tip", "Tap the key once instead of holding it. The plugin keeps charging the skill and lets go at the right time. Tap again if you want to release early. Other clicks on the same key, such as using a currency item, are delayed by at most 0.1 seconds." },
     { "settings_random_delay", "Random extra delay" },
     { "settings_random_delay_tip", "Adds a random 10 to 50 ms on top of the extra delay, different every time." },
     { "settings_skill_key", "Skill key" },

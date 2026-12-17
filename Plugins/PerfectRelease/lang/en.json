@@ -4,7 +4,7 @@
     "settings_auto_release": "Auto release",
     "settings_auto_release_tip": "Releases the skill key when the Perfect Timing window opens. When it's off, the key works as normal.",
     "settings_one_button": "One-button mode",
-    "settings_one_button_tip": "Tap the key once instead of holding it. The plugin keeps charging the skill and lets go at the right time. Tap again if you want to release early.",
+    "settings_one_button_tip": "Tap the key once instead of holding it. The plugin keeps charging the skill and lets go at the right time. Tap again if you want to release early. Other clicks on the same key, such as using a currency item, are delayed by at most 0.1 seconds.",
     "settings_skill_key": "Skill key",
     "settings_skill_key_tip": "The key or mouse button your Perfect Timing skill is bound to. Other skills on the same key aren't affected.",
     "settings_extra_delay": "Extra delay (ms)",

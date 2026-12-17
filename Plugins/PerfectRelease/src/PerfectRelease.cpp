@@ -33,6 +33,11 @@ namespace {
 // is not a Perfect Timing skill (another skill on the key, a click in a menu,
 // not enough mana): the plugin leaves that press alone.
 constexpr double kNoSkillMs = 400.0;
+// One-button mode: a key-up that came before the skill was confirmed is held
+// back at most this long after the press. The game creates the skill's state
+// 10 to 35 ms after the press, so a click that uses a currency item or a menu
+// is only delayed by this.
+constexpr double kConfirmMs = 100.0;
 // The skill's state disappeared for this long: the game ended the use (it
 // released by itself, was cancelled or interrupted).
 constexpr double kGoneMs = 100.0;
@@ -190,7 +195,8 @@ private:
             m_signalMs = 0.0;
             m_goneSinceMs = 0.0;
         }
-        const bool charging = st.state == HookState::Held || st.state == HookState::Latched;
+        const bool charging =
+            st.state == HookState::Held || st.state == HookState::Latched || st.state == HookState::Pending;
         Snapshot snap;
         if (charging && inGame) snap = ctx()->Game.GetSnapshot(EntityType::Player);
         const uint64_t actor = snap.Player.Components.Actor, entity = snap.Player.Address;
@@ -203,6 +209,12 @@ private:
         // already past 0 at the press belongs to the previous use, which is
         // still ending.
         if (!m_helper && s.valid && s.state == 0) m_helper = s.helper;
+        if (m_helper) m_hook.Confirm(m_lastPressSeq);   // one-button mode may keep this press down
+        if (st.state == HookState::Pending && !m_helper && elapsed > kConfirmMs) {
+            m_hook.Abort();   // not a Perfect Timing skill: the held key-up goes out now
+            m_done = true;
+            return;
+        }
         const bool mine = m_helper && s.valid && s.helper == m_helper;
         if (m_helper && !mine) {
             if (m_goneSinceMs == 0.0) m_goneSinceMs = now;
@@ -253,7 +265,7 @@ private:
             StatusPill(I18n::Tr("status_waiting"), off);
         } else {
             const auto s = m_hook.Status().state;
-            const bool charging = s == HookState::Held || s == HookState::Latched;
+            const bool charging = s == HookState::Held || s == HookState::Latched || s == HookState::Pending;
             StatusPill(charging ? I18n::Tr("status_charging") : I18n::Tr("status_ready"), ok);
         }
     }
@@ -278,6 +290,6 @@ extern "C" PLUGIN_API void DestroyPlugin(Plugin* p) { delete p; }
 POEFIXER_PLUGIN_INFO(
     "PerfectRelease",
     "Perfect Release",
-    "1.1.0",
+    "1.1.1",
     "why",
     "Releases channelled skills as soon as the Perfect Timing window opens. The timing is read from the game, so slows and speed buffs do not throw it off.")

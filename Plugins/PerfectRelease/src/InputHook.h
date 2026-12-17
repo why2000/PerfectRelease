@@ -13,6 +13,11 @@
 //   Held      pressed while armed: the game holds the key, we watch the charge
 //   Latched   one-button mode: the physical key-up was swallowed, the game still
 //             holds the key until Release()/Abort()
+//   Pending   one-button mode, the key went up before the plugin confirmed a
+//             Perfect Timing skill started: the key-up is held back until
+//             Confirm() (becomes Latched) or Abort() (the key-up is sent). A
+//             click that does not start the skill (using a currency item, a
+//             menu) is delayed by at most the plugin's short confirm wait.
 //   Released  we sent the key-up while the player still holds it physically:
 //             swallow until the physical key-up
 //   Passive   the watch was aborted while the player still holds the key: pass
@@ -40,7 +45,7 @@ inline bool IsMouseVk(int vk) {
     return vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2;
 }
 
-enum class HookState : int { Idle, Observing, Held, Latched, Released, Passive };
+enum class HookState : int { Idle, Observing, Held, Latched, Released, Passive, Pending };
 
 struct HookStatus {
     HookState state = HookState::Idle;
@@ -106,7 +111,7 @@ public:
             m_state = HookState::Released;   // the player still holds the key physically
             return true;
         }
-        if (m_state == HookState::Latched) {
+        if (m_state == HookState::Latched || m_state == HookState::Pending) {
             InjectUpLocked();
             m_state = HookState::Idle;
             return true;
@@ -115,11 +120,21 @@ public:
     }
 
     // Stop watching this charge without choosing a moment (timeout, focus lost,
-    // host automation). A latched key is let go so it never stays stuck.
+    // host automation, not a Perfect Timing skill). A latched or pending key is
+    // let go so it never stays stuck.
     void Abort() {
         std::lock_guard<std::mutex> lock(m_mutex);
         if (m_state == HookState::Held) m_state = HookState::Passive;
-        else if (m_state == HookState::Latched) { InjectUpLocked(); m_state = HookState::Idle; }
+        else if (m_state == HookState::Latched || m_state == HookState::Pending) { InjectUpLocked(); m_state = HookState::Idle; }
+    }
+
+    // The plugin saw this press start a Perfect Timing skill: one-button mode
+    // may now keep the key down for it.
+    void Confirm(uint64_t pressSeq) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (pressSeq != m_pressSeq) return;
+        m_confirmedSeq = pressSeq;
+        if (m_state == HookState::Pending) m_state = HookState::Latched;
     }
 
 private:
@@ -148,7 +163,13 @@ private:
             return false;
         case HookState::Held:
             if (down) return false;                       // auto-repeat: the game ignores it as usual
-            if (oneButton.load() && inGame) { m_state = HookState::Latched; return true; }
+            if (oneButton.load() && inGame) {
+                // Only a press that started a Perfect Timing skill is kept
+                // down. Not confirmed yet: hold the key-up back until the
+                // plugin decides (a few frames at most).
+                m_state = m_confirmedSeq == m_pressSeq ? HookState::Latched : HookState::Pending;
+                return true;
+            }
             m_state = HookState::Idle;                    // the player let go before the window
             return false;
         case HookState::Latched:
@@ -162,27 +183,42 @@ private:
         case HookState::Released:
             if (!down) m_state = HookState::Idle;
             return true;                                  // the game already saw its key-up
+        case HookState::Pending:
+            if (down) {
+                // Pressed again before the decision: a new press. Send the held
+                // key-up and then this key-down ourselves, so the game gets
+                // them in that order, and swallow the physical one.
+                InjectUpLocked();
+                InjectLocked(false);
+                ++m_pressSeq;
+                m_pressMs = NowMs();
+                m_state = armed.load() && inGame ? HookState::Held : HookState::Observing;
+                return true;
+            }
+            return true;
         }
         return false;
     }
 
-    void InjectUpLocked() {
+    void InjectUpLocked() { InjectLocked(true); }
+
+    void InjectLocked(bool up) {
         INPUT in{};
         if (IsMouseVk(m_vk)) {
             in.type = INPUT_MOUSE;
             in.mi.dwExtraInfo = kMagic;
             switch (m_vk) {
-            case VK_LBUTTON:  in.mi.dwFlags = MOUSEEVENTF_LEFTUP; break;
-            case VK_RBUTTON:  in.mi.dwFlags = MOUSEEVENTF_RIGHTUP; break;
-            case VK_MBUTTON:  in.mi.dwFlags = MOUSEEVENTF_MIDDLEUP; break;
-            case VK_XBUTTON1: in.mi.dwFlags = MOUSEEVENTF_XUP; in.mi.mouseData = XBUTTON1; break;
-            case VK_XBUTTON2: in.mi.dwFlags = MOUSEEVENTF_XUP; in.mi.mouseData = XBUTTON2; break;
+            case VK_LBUTTON:  in.mi.dwFlags = up ? MOUSEEVENTF_LEFTUP : MOUSEEVENTF_LEFTDOWN; break;
+            case VK_RBUTTON:  in.mi.dwFlags = up ? MOUSEEVENTF_RIGHTUP : MOUSEEVENTF_RIGHTDOWN; break;
+            case VK_MBUTTON:  in.mi.dwFlags = up ? MOUSEEVENTF_MIDDLEUP : MOUSEEVENTF_MIDDLEDOWN; break;
+            case VK_XBUTTON1: in.mi.dwFlags = up ? MOUSEEVENTF_XUP : MOUSEEVENTF_XDOWN; in.mi.mouseData = XBUTTON1; break;
+            case VK_XBUTTON2: in.mi.dwFlags = up ? MOUSEEVENTF_XUP : MOUSEEVENTF_XDOWN; in.mi.mouseData = XBUTTON2; break;
             }
         } else {
             in.type = INPUT_KEYBOARD;
             in.ki.wVk = static_cast<WORD>(m_vk);
             in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(m_vk, MAPVK_VK_TO_VSC));
-            in.ki.dwFlags = KEYEVENTF_KEYUP | (IsExtendedVk(m_vk) ? KEYEVENTF_EXTENDEDKEY : 0);
+            in.ki.dwFlags = (up ? KEYEVENTF_KEYUP : 0) | (IsExtendedVk(m_vk) ? KEYEVENTF_EXTENDEDKEY : 0);
             in.ki.dwExtraInfo = kMagic;
         }
         if (SendInput(1, &in, sizeof(in)) != 1) ++m_injectFailures;
@@ -270,6 +306,7 @@ private:
     std::mutex m_mutex;
     HookState m_state = HookState::Idle;
     uint64_t m_pressSeq = 0;
+    uint64_t m_confirmedSeq = 0;   // the last press confirmed as a Perfect Timing skill
     double m_pressMs = 0.0;
     uint64_t m_injectFailures = 0;
 };
