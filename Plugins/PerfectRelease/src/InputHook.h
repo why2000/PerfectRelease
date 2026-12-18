@@ -12,7 +12,8 @@
 //   Observing pressed while not armed: everything passes (recorder only)
 //   Held      pressed while armed: the game holds the key, we watch the charge
 //   Latched   one-button mode: the physical key-up was swallowed, the game still
-//             holds the key until Release()/Abort()
+//             holds the key until Release()/Abort(); pressing the key again
+//             is ignored
 //   Pending   one-button mode, the key went up before the plugin confirmed a
 //             Perfect Timing skill started: the key-up is held back until
 //             Confirm() (becomes Latched) or Abort() (the key-up is sent). A
@@ -31,6 +32,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <deque>
 #include <mutex>
 #include <thread>
 
@@ -66,6 +68,12 @@ public:
         m_vk = vk;
         s_self = this;
         m_started = false;
+        {
+            std::lock_guard<std::mutex> q(m_qMutex);
+            m_qQuit = false;
+            m_queue.clear();
+        }
+        m_injector = std::thread([this] { InjectorMain(); });
         m_thread = std::thread([this] { ThreadMain(); });
         std::unique_lock<std::mutex> lock(m_startMutex);
         m_startCv.wait(lock, [this] { return m_started; });   // the thread id is known (or the hook failed)
@@ -74,7 +82,7 @@ public:
     void Stop() {
         if (!m_thread.joinable()) return;
         {
-            std::lock_guard<std::mutex> lock(m_mutex);
+            std::lock_guard<std::timed_mutex> lock(m_mutex);
             if (m_state == HookState::Latched) InjectUpLocked();
             m_state = HookState::Idle;
         }
@@ -83,6 +91,14 @@ public:
         m_thread.join();
         m_threadId = 0;
         s_self = nullptr;
+        // The hook is gone: let the injector send what is queued (a latched
+        // key-up), then stop it.
+        {
+            std::lock_guard<std::mutex> q(m_qMutex);
+            m_qQuit = true;
+        }
+        m_qCv.notify_all();
+        if (m_injector.joinable()) m_injector.join();
     }
 
     bool Running() const { return m_threadId.load() != 0; }
@@ -94,18 +110,18 @@ public:
     std::atomic<HWND> gameWindow{ nullptr };
 
     HookStatus Status() {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        std::lock_guard<std::timed_mutex> lock(m_mutex);
         HookStatus s;
         s.state = m_state;
         s.pressSeq = m_pressSeq;
         s.pressMs = m_pressMs;
-        s.injectFailures = m_injectFailures;
+        s.injectFailures = m_injectFailures.load();
         return s;
     }
 
     // The perfect moment: let the game see the key-up now.
     bool Release() {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        std::lock_guard<std::timed_mutex> lock(m_mutex);
         if (m_state == HookState::Held) {
             InjectUpLocked();
             m_state = HookState::Released;   // the player still holds the key physically
@@ -123,7 +139,7 @@ public:
     // host automation, not a Perfect Timing skill). A latched or pending key is
     // let go so it never stays stuck.
     void Abort() {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        std::lock_guard<std::timed_mutex> lock(m_mutex);
         if (m_state == HookState::Held) m_state = HookState::Passive;
         else if (m_state == HookState::Latched || m_state == HookState::Pending) { InjectUpLocked(); m_state = HookState::Idle; }
     }
@@ -132,7 +148,7 @@ public:
     // The plugin saw this press start a Perfect Timing skill: one-button mode
     // may now keep the key down for it.
     void Confirm(uint64_t pressSeq) {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        std::lock_guard<std::timed_mutex> lock(m_mutex);
         if (pressSeq != m_pressSeq) return;
         m_confirmedSeq = pressSeq;
         if (m_state == HookState::Pending) m_state = HookState::Latched;
@@ -140,8 +156,15 @@ public:
 
 private:
     // Returns true to swallow the event.
+    //
+    // A low-level hook must never stall: Windows waits for it on every mouse or
+    // key event of the whole system. So the state lock is only waited for
+    // 15 ms (the main thread holds it for microseconds); if it cannot be taken
+    // the event passes untouched. Key events are never sent from here (see
+    // InjectLocked).
     bool OnKey(bool down) {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        std::unique_lock<std::timed_mutex> lock(m_mutex, std::chrono::milliseconds(15));
+        if (!lock.owns_lock()) return false;
         const HookState before = m_state;
         const bool swallow = OnKeyLocked(down);
         (void)before;
@@ -181,28 +204,14 @@ private:
             m_state = HookState::Idle;                    // the player let go before the window
             return false;
         case HookState::Latched:
-            if (down) {                                   // pressed again: release right now
-                InjectUpLocked();
-                m_state = HookState::Released;
-                return true;
-            }
-            m_state = HookState::Idle;
-            return false;
+            // Pressed again while the plugin holds the key: ignored (down and
+            // up), the charge goes on. The cancel key releases early.
+            return true;
         case HookState::Released:
             if (!down) m_state = HookState::Idle;
             return true;                                  // the game already saw its key-up
         case HookState::Pending:
-            if (down) {
-                // Pressed again before the decision: a new press. Send the held
-                // key-up and then this key-down ourselves, so the game gets
-                // them in that order, and swallow the physical one.
-                InjectUpLocked();
-                InjectLocked(false);
-                ++m_pressSeq;
-                m_pressMs = NowMs();
-                m_state = armed.load() && inGame ? HookState::Held : HookState::Observing;
-                return true;
-            }
+            // Pressed again before the plugin decided: ignored like in Latched.
             return true;
         }
         return false;
@@ -210,7 +219,34 @@ private:
 
     void InjectUpLocked() { InjectLocked(true); }
 
+    // Queues a key event for the injector thread. SendInput is never called
+    // while the state lock is held, nor on the hook thread: Windows can make
+    // SendInput wait until the low-level hooks have seen earlier input, and a
+    // hook waiting for this lock (or this very thread being the hook) would
+    // then deadlock and stall the mouse for the whole system.
     void InjectLocked(bool up) {
+        {
+            std::lock_guard<std::mutex> q(m_qMutex);
+            if (m_queue.size() < 64) m_queue.push_back(up);
+        }
+        m_qCv.notify_one();
+    }
+
+    void InjectorMain() {
+        for (;;) {
+            bool up;
+            {
+                std::unique_lock<std::mutex> q(m_qMutex);
+                m_qCv.wait(q, [this] { return m_qQuit || !m_queue.empty(); });
+                if (m_queue.empty()) return;   // quit, nothing left to send
+                up = m_queue.front();
+                m_queue.pop_front();
+            }
+            SendOne(up);
+        }
+    }
+
+    void SendOne(bool up) {
         INPUT in{};
         if (IsMouseVk(m_vk)) {
             in.type = INPUT_MOUSE;
@@ -311,12 +347,18 @@ private:
     std::mutex m_startMutex;
     std::condition_variable m_startCv;
     bool m_started = false;
-    std::mutex m_mutex;
+    std::timed_mutex m_mutex;
     HookState m_state = HookState::Idle;
     uint64_t m_pressSeq = 0;
     uint64_t m_confirmedSeq = 0;   // the last press confirmed as a Perfect Timing skill
     double m_pressMs = 0.0;
-    uint64_t m_injectFailures = 0;
+    std::atomic<uint64_t> m_injectFailures{ 0 };
+    // Injector thread: key events to send, in order (true = key-up).
+    std::thread m_injector;
+    std::mutex m_qMutex;
+    std::condition_variable m_qCv;
+    std::deque<bool> m_queue;
+    bool m_qQuit = false;
 };
 
 }  // namespace PerfectRelease

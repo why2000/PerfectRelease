@@ -53,6 +53,7 @@ struct Settings {
     bool autoRelease = true;
     bool oneButton = false;
     int skillKey = 0;     // virtual key; 0 = none chosen yet
+    int cancelKey = 0;    // one-button mode: releases the held skill at once; 0 = none
     int extraDelayMs = 0; // wait this long after the window opens
     bool randomDelay = false; // and a random 10 to 50 ms more, new for every release
 
@@ -64,6 +65,7 @@ struct Settings {
         f << "AutoRelease=" << (autoRelease ? 1 : 0) << "\n"
           << "OneButton=" << (oneButton ? 1 : 0) << "\n"
           << "SkillKey=" << skillKey << "\n"
+          << "CancelKey=" << cancelKey << "\n"
           << "OffsetMs=" << extraDelayMs << "\n"
           << "RandomDelay=" << (randomDelay ? 1 : 0) << "\n";
     }
@@ -81,6 +83,7 @@ struct Settings {
             if (k == "AutoRelease") autoRelease = v == "1";
             else if (k == "OneButton") oneButton = v == "1";
             else if (k == "SkillKey") skillKey = toInt(v, 0, 0xFE, 0);
+            else if (k == "CancelKey") cancelKey = toInt(v, 0, 0xFE, 0);
             else if (k == "OffsetMs") extraDelayMs = toInt(v, 0, kMaxExtraDelayMs, 0);
             else if (k == "RandomDelay") randomDelay = v == "1";
         }
@@ -138,12 +141,17 @@ public:
         changed |= Check(I18n::Tr("settings_one_button"), "oneButton", &m_settings.oneButton,
                          I18n::Tr("settings_one_button_tip"));
 
-        const LabelColumn col({ I18n::Tr("settings_skill_key"), I18n::Tr("settings_extra_delay") });
+        const LabelColumn col({ I18n::Tr("settings_skill_key"), I18n::Tr("settings_cancel_key"),
+                                I18n::Tr("settings_extra_delay") });
         col.Row(I18n::Tr("settings_skill_key"));
         if (HotkeyCapture("##skillKey", &m_settings.skillKey, I18n::Tr("settings_skill_key_tip"))) {
             changed = true;
             RestartHook();
         }
+        ImGui::BeginDisabled(!m_settings.oneButton);
+        col.Row(I18n::Tr("settings_cancel_key"));
+        if (HotkeyCapture("##cancelKey", &m_settings.cancelKey, I18n::Tr("settings_cancel_key_tip"))) changed = true;
+        ImGui::EndDisabled();
         changed |= SliderIntRow(col, I18n::Tr("settings_extra_delay"), "##extraDelay", &m_settings.extraDelayMs, 0,
                                 Settings::kMaxExtraDelayMs, "%d", I18n::Tr("settings_extra_delay_tip"));
         changed |= Check(I18n::Tr("settings_random_delay"), "randomDelay", &m_settings.randomDelay,
@@ -227,6 +235,19 @@ private:
                     m_openGround.insert(m_pressUi.begin(), m_pressUi.end());
                     m_learnFromPress = false;
                 }
+            }
+        }
+        // Cancel key (one-button mode): released at once on its press.
+        {
+            const int ck = m_settings.cancelKey;
+            const bool ckDown = ck > 0 && ck != m_settings.skillKey && gameInFront && (GetAsyncKeyState(ck) & 0x8000) != 0;
+            const bool pressedNow = ckDown && !m_cancelWasDown;
+            m_cancelWasDown = ckDown;
+            if (pressedNow && m_settings.oneButton && charging && !m_done &&
+                (st.state == HookState::Latched || st.state == HookState::Pending)) {
+                if (m_hook.Release()) m_lastReleaseMs = now - st.pressMs;
+                m_done = true;
+                return;
             }
         }
         if (!charging || m_done) return;
@@ -353,7 +374,7 @@ private:
             const bool fullHeight = y <= H * 0.02f && h >= H * 0.95f;
             const bool sideWidth = w >= W * 0.2f && w <= W * 0.5f;
             const bool atEdge = x <= W * 0.01f || x + w >= W * 0.99f;
-            if (fullHeight && sideWidth && atEdge) *sidePanel = true;
+            if (fullHeight && sideWidth && atEdge && HasPanelContent(top[i], x, w)) *sidePanel = true;
         }
         return out;
     }
@@ -362,6 +383,20 @@ private:
     // that was never under it on a press that started the skill (the world map,
     // the atlas, a vendor's shop window). Until the first skill press of the
     // session these are not known; side panels and item grids always are.
+    // A real side panel has visible content that fits inside it (at least half
+    // its width, no wider). The game also keeps an empty box of side-panel size
+    // on the left while no panel is open; its only visible child is a
+    // full-screen layer, so it does not count.
+    bool HasPanelContent(uintptr_t panel, float px, float pw) const {
+        for (uintptr_t k : ctx()->Ui.GetChildren(panel)) {
+            float x, y, w, h;
+            if (!ctx()->Ui.IsVisible(k) || !ctx()->Ui.ComputeScreenRect(k, x, y, w, h)) continue;
+            if (w >= pw * 0.5f && w <= pw * 1.05f && x >= px - pw * 0.05f && x + w <= px + pw * 1.05f && h > 0.0f)
+                return true;
+        }
+        return false;
+    }
+
     bool OnPanel(const std::vector<std::string>& ui) const {
         if (ctx()->Game.GetSnapshot(EntityType::Player).IsSkillTreeVisible) return true;
         if (m_openGround.empty()) return false;
@@ -405,6 +440,7 @@ private:
     uint64_t m_lastPressSeq = 0;
     bool m_done = false;          // this charge is settled (released or left to the player)
     uint64_t m_helper = 0;        // this use's Perfect Timing helper
+    bool m_cancelWasDown = false; // the cancel key was down last frame
     bool m_onGrid = false;        // one-button mode: this press is a click on a panel or an item grid
     std::vector<std::string> m_pressUi;   // UI elements under the cursor at this press
     std::set<std::string> m_openGround;   // UI elements seen under the cursor on presses that started the skill
@@ -422,6 +458,6 @@ extern "C" PLUGIN_API void DestroyPlugin(Plugin* p) { delete p; }
 POEFIXER_PLUGIN_INFO(
     "PerfectRelease",
     "Perfect Release",
-    "1.1.3",
+    "1.1.4",
     "why",
     "Releases channelled skills as soon as the Perfect Timing window opens. The timing is read from the game, so slows and speed buffs do not throw it off.")
